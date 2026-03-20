@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMS — Student Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#0a0a0a;--paper:#f5f2eb;--cream:#ede9df;
+  --red:#d63031;--blue:#0052cc;--green:#00875a;--amber:#f59f00;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--display:'Bebas Neue',sans-serif;
+}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+
+/* LOGIN */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0}
+.login-box{width:380px;border:2px solid var(--ink);background:#fff}
+.login-top{background:var(--ink);color:#fff;padding:28px 24px}
+.login-brand{font-family:var(--display);font-size:42px;letter-spacing:2px;line-height:1}
+.login-sub{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:2px;margin-top:4px}
+.login-body{padding:24px}
+.login-title{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-bottom:20px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#666;margin-bottom:5px}
+.fg input,.fg select{width:100%;padding:10px 12px;border:1.5px solid #ccc;background:#fafaf8;font-family:var(--mono);font-size:12px;color:var(--ink);outline:none;transition:border-color 0.15s;border-radius:0}
+.fg input:focus,.fg select:focus{border-color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:11px 18px;font-family:var(--mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:#fff;transition:all 0.15s;border-radius:0}
+.btn:hover{background:#fff;color:var(--ink)}
+.login-err{font-family:var(--mono);font-size:11px;color:var(--red);margin-top:12px;display:none;border-left:3px solid var(--red);padding-left:10px;background:#ffebe6;padding:8px 10px}
+
+/* PORTAL */
+#portal{display:none;min-height:100vh;flex-direction:column}
+
+/* TOP BAR */
+#pbar{height:54px;border-bottom:2px solid var(--ink);display:flex;align-items:center;padding:0 28px;background:var(--paper);position:sticky;top:0;z-index:50;gap:0}
+#pbar-brand{font-family:var(--display);font-size:28px;letter-spacing:1px;border-right:2px solid var(--ink);padding-right:20px;margin-right:20px}
+#pbar-name{font-family:var(--mono);font-size:12px;flex:1}
+#pbar-roll{font-family:var(--mono);font-size:10px;color:#888;border:1px solid #ccc;padding:4px 10px;margin-right:12px}
+#pbar-logout{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;padding:6px 14px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;transition:all 0.15s}
+#pbar-logout:hover{background:var(--ink);color:#fff}
+
+/* NAV TABS */
+#tabs{display:flex;border-bottom:2px solid var(--ink);background:var(--cream)}
+.tab{padding:12px 24px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;cursor:pointer;color:#888;border-right:1px solid #ccc;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s}
+.tab:hover{color:var(--ink);background:#fff}
+.tab.on{color:var(--ink);background:#fff;border-bottom-color:#fff;font-weight:500}
+
+/* CONTENT */
+#pcontent{padding:28px;flex:1}
+.ppage{display:none}.ppage.on{display:block}
+
+/* STUDENT PROFILE CARD */
+.profile-strip{display:grid;grid-template-columns:auto 1fr auto;gap:0;border:2px solid var(--ink);margin-bottom:24px;background:#fff}
+.profile-initial{width:100px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:52px;letter-spacing:1px}
+.profile-info{padding:20px 24px;border-right:2px solid var(--ink)}
+.profile-name{font-family:var(--display);font-size:38px;letter-spacing:1px;line-height:1;margin-bottom:6px}
+.profile-dept{font-family:var(--mono);font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.pstat{padding:16px 20px;border-left:2px solid var(--ink);text-align:center}
+.pstat-n{font-family:var(--display);font-size:36px;line-height:1}
+.pstat-n.g{color:var(--green)}.pstat-n.r{color:var(--red)}.pstat-n.b{color:var(--blue)}
+.pstat-l{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;margin-top:4px}
+
+/* STAT ROW */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:24px;border:2px solid var(--ink)}
+.stat-box{padding:18px;border-right:2px solid var(--ink)}
+.stat-box:last-child{border-right:none}
+.stat-n{font-family:var(--display);font-size:44px;line-height:1}
+.stat-n.r{color:var(--red)}.stat-n.b{color:var(--blue)}.stat-n.g{color:var(--green)}.stat-n.a{color:var(--amber)}
+.stat-lbl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-top:4px}
+
+/* PANEL */
+.panel{border:2px solid var(--ink);background:#fff;margin-bottom:20px}
+.panel-head{padding:12px 16px;border-bottom:2px solid var(--ink);display:flex;align-items:center;justify-content:space-between;background:var(--cream)}
+.panel-title{font-family:var(--mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1.5px}
+.panel-body{padding:16px}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;font-weight:500}
+.tbl td{padding:9px 10px;border-bottom:1px solid #eee;vertical-align:middle;font-size:13px}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafaf8}
+
+/* TAGS */
+.tag{display:inline-block;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;padding:3px 7px;font-weight:500}
+.tag-present{background:#e3fcef;color:#006644}
+.tag-absent{background:#ffebe6;color:#bf2600}
+.tag-late{background:#fffae6;color:#974f0c}
+.tag-pass{background:#e3fcef;color:#006644}
+.tag-fail{background:#ffebe6;color:#bf2600}
+.tag-info{background:#e6f0ff;color:#0747a6}
+
+/* HALL TICKET */
+.hall-ticket{border:2px solid var(--ink);background:#fff;max-width:600px}
+.ht-header{background:var(--ink);color:#fff;padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
+.ht-college{font-family:var(--display);font-size:26px;letter-spacing:1px}
+.ht-sub{font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-top:2px}
+.ht-label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.3);padding:4px 10px}
+.ht-body{padding:20px 24px}
+.ht-row{display:flex;gap:0;border-bottom:1px solid #eee;padding:10px 0}
+.ht-row:last-child{border-bottom:none}
+.ht-key{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#888;width:140px;flex-shrink:0}
+.ht-val{font-family:var(--mono);font-size:12px;font-weight:500}
+.ht-seats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.ht-seat-box{border:2px solid var(--ink);padding:14px;text-align:center}
+.ht-seat-n{font-family:var(--display);font-size:36px;line-height:1}
+.ht-seat-l{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;margin-top:4px}
+.ht-footer{border-top:2px solid var(--ink);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;background:var(--cream)}
+.ht-note{font-family:var(--mono);font-size:9px;color:#888;text-transform:uppercase;letter-spacing:1px}
+.btn-print{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border:2px solid var(--ink);background:transparent;transition:all 0.15s}
+.btn-print:hover{background:var(--ink);color:#fff}
+
+/* ATTENDANCE CHART */
+.att-bar-wrap{margin-bottom:8px}
+.att-bar-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#888;margin-bottom:4px}
+.att-bar-track{height:6px;background:#eee;width:100%}
+.att-bar-fill{height:6px;background:var(--green);transition:width 0.4s}
+.att-bar-fill.warn{background:var(--amber)}
+.att-bar-fill.danger{background:var(--red)}
+
+/* RESULT CARD */
+.result-subject{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.result-subject:last-child{border-bottom:none}
+.rs-name{font-size:14px;font-weight:500}
+.rs-exam{font-family:var(--mono);font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.rs-marks{font-family:var(--display);font-size:28px;letter-spacing:1px;text-align:right}
+.rs-marks.g{color:var(--green)}.rs-marks.r{color:var(--red)}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.empty{font-family:var(--mono);font-size:11px;color:#aaa;padding:20px;text-align:center;text-transform:uppercase;letter-spacing:1px}
+
+@media print{
+  #pbar,#tabs,#ppage-attendance,#ppage-results,#ppage-notifs,.btn-print{display:none!important}
+  .hall-ticket{border:2px solid #000;max-width:100%}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-top">
+      <div class="login-brand">AMS</div>
+      <div class="login-sub">Student Portal</div>
+    </div>
+    <div class="login-body">
+      <div class="login-title">Sign in to your account</div>
+      <div class="fg"><label>Roll Number</label><input id="l-roll" placeholder="e.g. CS2024001" onkeydown="if(event.key==='Enter')login()"></div>
+      <div class="fg"><label>Email Address</label><input id="l-email" type="email" placeholder="student@college.edu" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="btn" onclick="login()">Login →</button>
+      <div id="l-err" class="login-err">Roll number or email not found.</div>
+    </div>
+  </div>
+</div>
+
+<!-- PORTAL -->
+<div id="portal">
+  <div id="pbar">
+    <div id="pbar-brand">AMS</div>
+    <div id="pbar-name">—</div>
+    <div id="pbar-roll">—</div>
+    <button id="pbar-logout" onclick="logout()">Logout</button>
+  </div>
+  <div id="tabs">
+    <div class="tab on" onclick="pgo('home')">Home</div>
+    <div class="tab" onclick="pgo('attendance')">Attendance</div>
+    <div class="tab" onclick="pgo('results')">Results</div>
+    <div class="tab" onclick="pgo('hallticket')">Hall Ticket</div>
+    <div class="tab" onclick="pgo('notifs')">Notifications</div>
+  </div>
+  <div id="pcontent">
+
+    <!-- HOME -->
+    <div class="ppage on" id="ppage-home">
+      <div class="profile-strip">
+        <div class="profile-initial" id="p-initial">–</div>
+        <div class="profile-info">
+          <div class="profile-name" id="p-name">—</div>
+          <div class="profile-dept" id="p-dept">—</div>
+          <div style="margin-top:10px;display:flex;gap:16px">
+            <div style="font-family:var(--mono);font-size:11px;color:#888">Roll: <span id="p-roll" style="color:var(--ink)">—</span></div>
+            <div style="font-family:var(--mono);font-size:11px;color:#888">Email: <span id="p-email" style="color:var(--ink)">—</span></div>
+            <div style="font-family:var(--mono);font-size:11px;color:#888">Sem: <span id="p-sem" style="color:var(--ink)">—</span></div>
+          </div>
+        </div>
+        <div class="profile-stats">
+          <div class="pstat"><div class="pstat-n g" id="ph-pct">—%</div><div class="pstat-l">Attendance</div></div>
+          <div class="pstat"><div class="pstat-n b" id="ph-exams">—</div><div class="pstat-l">Exams Taken</div></div>
+          <div class="pstat"><div class="pstat-n r" id="ph-absent">—</div><div class="pstat-l">Absences</div></div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Recent Attendance</span></div>
+          <table class="tbl"><thead><tr><th>Date</th><th>Hour</th><th>Status</th></tr></thead>
+          <tbody id="h-att"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Recent Results</span></div>
+          <table class="tbl"><thead><tr><th>Subject</th><th>Marks</th><th>Grade</th></tr></thead>
+          <tbody id="h-res"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div class="ppage" id="ppage-attendance">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)">
+        <div style="font-family:var(--display);font-size:52px;letter-spacing:2px;line-height:1">Attendance</div>
+        <div style="font-family:var(--mono);font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px">Hour-wise record</div>
+      </div>
+      <div class="stat-row" style="margin-bottom:24px">
+        <div class="stat-box"><div class="stat-n g" id="a-present">—</div><div class="stat-lbl">Present</div></div>
+        <div class="stat-box"><div class="stat-n r" id="a-absent">—</div><div class="stat-lbl">Absent</div></div>
+        <div class="stat-box"><div class="stat-n a" id="a-late">—</div><div class="stat-lbl">Late</div></div>
+        <div class="stat-box"><div class="stat-n b" id="a-pct">—%</div><div class="stat-lbl">Percentage</div></div>
+      </div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Attendance by Hour</span></div>
+        <div class="panel-body" id="a-bars"><div class="empty">Loading…</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Full Attendance Log</span></div>
+        <table class="tbl"><thead><tr><th>Date</th><th>Hour</th><th>Status</th></tr></thead>
+        <tbody id="a-log"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="ppage" id="ppage-results">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)">
+        <div style="font-family:var(--display);font-size:52px;letter-spacing:2px;line-height:1">Results</div>
+        <div style="font-family:var(--mono);font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px">Exam marks & grades</div>
+      </div>
+      <div id="r-subjects" class="panel">
+        <div class="panel-head"><span class="panel-title">All Results</span></div>
+        <div class="panel-body" id="r-list"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- HALL TICKET -->
+    <div class="ppage" id="ppage-hallticket">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)">
+        <div style="font-family:var(--display);font-size:52px;letter-spacing:2px;line-height:1">Hall Ticket</div>
+        <button class="btn-print" onclick="window.print()">Print ↗</button>
+      </div>
+      <div id="ht-wrap">
+        <div class="empty">No exam seating found.</div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div class="ppage" id="ppage-notifs">
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)">
+        <div style="font-family:var(--display);font-size:52px;letter-spacing:2px;line-height:1">Notifications</div>
+        <div style="font-family:var(--mono);font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px">Alerts & messages</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Your Notifications</span></div>
+        <table class="tbl"><thead><tr><th>Type</th><th>Message</th><th>Received</th></tr></thead>
+        <tbody id="n-log"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SB_URL='https://fjnpczqbvnanbrrquykn.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqbnBjenFidm5hbmJycnF1eWtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5MjE2NjAsImV4cCI6MjA4OTQ5NzY2MH0.Iun1f9Bm4ATKOYF8XzXoIWoqsxZxk8jFAXQ8T_bORd4';
+const db=supabase.createClient(SB_URL,SB_KEY);
+let student=null;
+
+function td(dt){return dt?new Date(dt).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}):'—'}
+function initials(name){return name?name.trim().split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase():'?'}
+
+// ── LOGIN ──
+async function login(){
+  const roll=document.getElementById('l-roll').value.trim();
+  const email=document.getElementById('l-email').value.trim().toLowerCase();
+  if(!roll||!email){showErr('Fill both fields.');return}
+  const{data,error}=await db.from('students').select('*').eq('roll_number',roll).ilike('email',email).single();
+  if(error||!data){showErr('Roll number or email not found.');return}
+  student=data;
+  sessionStorage.setItem('ams_student',JSON.stringify(student));
+  showPortal();
+}
+
+function showErr(msg){const e=document.getElementById('l-err');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',4000)}
+
+function logout(){
+  sessionStorage.removeItem('ams_student');
+  student=null;
+  document.getElementById('portal').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('l-roll').value='';
+  document.getElementById('l-email').value='';
+}
+
+function showPortal(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('portal').style.display='flex';
+  document.getElementById('portal').style.flexDirection='column';
+  // Fill topbar
+  document.getElementById('pbar-name').textContent=student.name;
+  document.getElementById('pbar-roll').textContent=student.roll_number;
+  // Fill profile
+  document.getElementById('p-initial').textContent=initials(student.name);
+  document.getElementById('p-name').textContent=student.name;
+  document.getElementById('p-dept').textContent=student.department+' — Semester '+student.semester;
+  document.getElementById('p-roll').textContent=student.roll_number;
+  document.getElementById('p-email').textContent=student.email;
+  document.getElementById('p-sem').textContent=student.semester;
+  loadHome();
+}
+
+// ── NAVIGATION ──
+function pgo(id){
+  document.querySelectorAll('.ppage').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('ppage-'+id).classList.add('on');
+  document.querySelectorAll('.tab').forEach(t=>{if(t.textContent.trim().toLowerCase().replace(/\s/g,'')===id)t.classList.add('on')});
+  if(id==='attendance')loadAttendance();
+  if(id==='results')loadResults();
+  if(id==='hallticket')loadHallTicket();
+  if(id==='notifs')loadNotifs();
+}
+
+// ── HOME ──
+async function loadHome(){
+  const sid=student.id;
+  const[{data:att},{data:res}]=await Promise.all([
+    db.from('attendance').select('*').eq('student_id',sid).order('date',{ascending:false}),
+    db.from('results').select('*').eq('student_id',sid).order('created_at',{ascending:false})
+  ]);
+  // Attendance summary
+  const total=att?.length||0;
+  const present=att?.filter(a=>a.status==='Present').length||0;
+  const absent=att?.filter(a=>a.status==='Absent').length||0;
+  const pct=total>0?Math.round((present/total)*100):0;
+  document.getElementById('ph-pct').textContent=pct+'%';
+  document.getElementById('ph-pct').className='pstat-n '+(pct>=75?'g':pct>=50?'a':'r');
+  document.getElementById('ph-absent').textContent=absent;
+  document.getElementById('ph-exams').textContent=[...new Set(res?.map(r=>r.exam_name))].length||0;
+  // Recent attendance
+  document.getElementById('h-att').innerHTML=att?.length?att.slice(0,6).map(a=>
+    `<tr><td>${a.date}</td><td>H${a.hour}</td><td><span class="tag tag-${a.status.toLowerCase()}">${a.status}</span></td></tr>`
+  ).join(''):'<tr><td colspan="3" class="empty">No records</td></tr>';
+  // Recent results
+  document.getElementById('h-res').innerHTML=res?.length?res.slice(0,5).map(r=>{
+    const pct=Math.round((r.marks_obtained/r.total_marks)*100);
+    return`<tr><td>${r.subject}</td><td style="font-family:var(--mono);font-size:12px">${r.marks_obtained}/${r.total_marks}</td><td><span class="tag tag-${pct>=40?'pass':'fail'}">${pct>=40?'Pass':'Fail'}</span></td></tr>`;
+  }).join(''):'<tr><td colspan="3" class="empty">No results</td></tr>';
+}
+
+// ── ATTENDANCE ──
+async function loadAttendance(){
+  const{data:att}=await db.from('attendance').select('*').eq('student_id',student.id).order('date',{ascending:false});
+  const total=att?.length||0;
+  const present=att?.filter(a=>a.status==='Present').length||0;
+  const absent=att?.filter(a=>a.status==='Absent').length||0;
+  const late=att?.filter(a=>a.status==='Late').length||0;
+  const pct=total>0?Math.round((present/total)*100):0;
+  document.getElementById('a-present').textContent=present;
+  document.getElementById('a-absent').textContent=absent;
+  document.getElementById('a-late').textContent=late;
+  document.getElementById('a-pct').textContent=pct+'%';
+  document.getElementById('a-pct').className='stat-n '+(pct>=75?'g':pct>=50?'a':'r');
+
+  // Per-hour bars
+  const hours=['1','2','3','4','5','6'];
+  const barsHtml=hours.map(h=>{
+    const hatt=att?.filter(a=>a.hour===h)||[];
+    const hp=hatt.filter(a=>a.status==='Present').length;
+    const ht=hatt.length;
+    const hpct=ht>0?Math.round((hp/ht)*100):0;
+    const cls=hpct>=75?'':'hpct>=50?warn:danger';
+    return`<div class="att-bar-wrap">
+      <div class="att-bar-label"><span>Hour ${h}</span><span style="font-family:var(--mono);font-size:10px">${hp}/${ht} — ${hpct}%</span></div>
+      <div class="att-bar-track"><div class="att-bar-fill ${hpct<50?'danger':hpct<75?'warn':''}" style="width:${hpct}%"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('a-bars').innerHTML=barsHtml||'<div class="empty">No data</div>';
+
+  // Full log
+  document.getElementById('a-log').innerHTML=att?.length?att.map(a=>
+    `<tr><td>${a.date}</td><td style="font-family:var(--mono);font-size:11px">H${a.hour}</td><td><span class="tag tag-${a.status.toLowerCase()}">${a.status}</span></td></tr>`
+  ).join(''):'<tr><td colspan="3" class="empty">No attendance records</td></tr>';
+}
+
+// ── RESULTS ──
+async function loadResults(){
+  const{data:res}=await db.from('results').select('*').eq('student_id',student.id).order('created_at',{ascending:false});
+  if(!res?.length){document.getElementById('r-list').innerHTML='<div class="empty">No results found</div>';return}
+  // Group by exam
+  const exams={};
+  res.forEach(r=>{if(!exams[r.exam_name])exams[r.exam_name]=[];exams[r.exam_name].push(r)});
+  let html='';
+  for(const[exam,subjects]of Object.entries(exams)){
+    const total=subjects.reduce((s,r)=>s+r.marks_obtained,0);
+    const max=subjects.reduce((s,r)=>s+r.total_marks,0);
+    const epct=Math.round((total/max)*100);
+    html+=`<div style="margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1.5px solid var(--ink)">
+        <div style="font-family:var(--display);font-size:22px;letter-spacing:1px">${exam}</div>
+        <div style="text-align:right"><div style="font-family:var(--display);font-size:28px;letter-spacing:1px;color:${epct>=40?'var(--green)':'var(--red)'}">${epct}%</div>
+        <div style="font-family:var(--mono);font-size:9px;color:#888;text-transform:uppercase;letter-spacing:1px">${total}/${max} total</div></div>
+      </div>`;
+    subjects.forEach(r=>{
+      const pct=Math.round((r.marks_obtained/r.total_marks)*100);
+      html+=`<div class="result-subject">
+        <div><div class="rs-name">${r.subject}</div></div>
+        <div class="rs-marks ${pct>=40?'g':'r'}">${r.marks_obtained}<span style="font-size:16px;color:#aaa">/${r.total_marks}</span></div>
+        <span class="tag tag-${pct>=40?'pass':'fail'}">${pct>=40?'Pass':'Fail'}</span>
+      </div>`;
+    });
+    html+='</div>';
+  }
+  document.getElementById('r-list').innerHTML=html;
+}
+
+// ── HALL TICKET ──
+async function loadHallTicket(){
+  const{data:seats}=await db.from('exam_seating').select('*').eq('student_id',student.id).order('exam_date',{ascending:false});
+  const wrap=document.getElementById('ht-wrap');
+  if(!seats?.length){wrap.innerHTML='<div class="empty">No exam seating assigned yet.</div>';return}
+  // Show latest exam hall ticket
+  const s=seats[0];
+  wrap.innerHTML=`<div class="hall-ticket">
+    <div class="ht-header">
+      <div>
+        <div class="ht-college">Academic Management System</div>
+        <div class="ht-sub">Hall Admission Ticket</div>
+      </div>
+      <div class="ht-label">Official</div>
+    </div>
+    <div class="ht-body">
+      <div class="ht-row"><div class="ht-key">Student Name</div><div class="ht-val">${student.name}</div></div>
+      <div class="ht-row"><div class="ht-key">Roll Number</div><div class="ht-val">${student.roll_number}</div></div>
+      <div class="ht-row"><div class="ht-key">Department</div><div class="ht-val">${student.department}</div></div>
+      <div class="ht-row"><div class="ht-key">Semester</div><div class="ht-val">${student.semester}</div></div>
+      <div class="ht-row"><div class="ht-key">Exam Name</div><div class="ht-val">${s.exam_name}</div></div>
+      <div class="ht-row"><div class="ht-key">Exam Date</div><div class="ht-val">${s.exam_date}</div></div>
+      <div class="ht-seats">
+        <div class="ht-seat-box"><div class="ht-seat-n">${s.room_number}</div><div class="ht-seat-l">Room Number</div></div>
+        <div class="ht-seat-box"><div class="ht-seat-n">${s.seat_number}</div><div class="ht-seat-l">Seat Number</div></div>
+      </div>
+    </div>
+    <div class="ht-footer">
+      <div class="ht-note">Carry this ticket to the exam hall</div>
+      <button class="btn-print" onclick="window.print()">Print ↗</button>
+    </div>
+  </div>
+  ${seats.length>1?`<div style="margin-top:16px"><div style="font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:10px">Other Exams</div>`+
+  seats.slice(1).map(s=>`<div style="border:1px solid #ddd;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;background:#fff;font-family:var(--mono);font-size:11px">
+    <span>${s.exam_name} — ${s.exam_date}</span>
+    <span>Room <strong>${s.room_number}</strong> / Seat <strong>${s.seat_number}</strong></span>
+  </div>`).join('')+'</div>':''}`;
+}
+
+// ── NOTIFICATIONS ──
+async function loadNotifs(){
+  const{data}=await db.from('notifications').select('*').ilike('recipient',student.email).order('created_at',{ascending:false});
+  document.getElementById('n-log').innerHTML=data?.length?data.map(n=>
+    `<tr><td><span class="tag tag-info">${n.type}</span></td><td>${n.message}</td><td style="font-family:var(--mono);font-size:10px;white-space:nowrap">${td(n.created_at)}</td></tr>`
+  ).join(''):'<tr><td colspan="3" class="empty">No notifications</td></tr>';
+}
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded',()=>{
+  const saved=sessionStorage.getItem('ams_student');
+  if(saved){student=JSON.parse(saved);showPortal()}
+});
+</script>
+</body>
+</html>

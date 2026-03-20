@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMS — Teacher Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#0a0a0a;--paper:#f5f2eb;--cream:#ede9df;--red:#d63031;--blue:#0052cc;--green:#00875a;--amber:#f59f00;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--display:'Bebas Neue',sans-serif}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login-box{width:400px;border:2px solid var(--ink);background:#fff}
+.login-top{background:var(--ink);color:#fff;padding:28px 24px}
+.login-brand{font-family:var(--display);font-size:42px;letter-spacing:2px;line-height:1}
+.login-role{display:inline-block;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:2px;border:1px solid rgba(255,255,255,0.3);padding:3px 10px;margin-top:8px;color:rgba(255,255,255,0.6)}
+.login-body{padding:24px}
+.login-title{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-bottom:20px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#666;margin-bottom:5px}
+.fg input,.fg select{width:100%;padding:10px 12px;border:1.5px solid #ccc;background:#fafaf8;font-family:var(--mono);font-size:12px;color:var(--ink);outline:none;transition:border-color 0.15s;border-radius:0}
+.fg input:focus{border-color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;font-family:var(--mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:#fff;transition:all 0.15s;border-radius:0}
+.btn:hover{background:#fff;color:var(--ink)}
+.btn-full{width:100%}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#fff}
+.btn-green{background:var(--green);border-color:var(--green);color:#fff}
+.btn-green:hover{background:#fff;color:var(--green)}
+.btn-sm{padding:5px 12px;font-size:10px}
+.login-err{font-family:var(--mono);font-size:11px;color:var(--red);margin-top:12px;display:none;border-left:3px solid var(--red);padding:8px 10px;background:#ffebe6}
+#portal{display:none;min-height:100vh;flex-direction:column}
+#tbar{height:54px;border-bottom:2px solid var(--ink);display:flex;align-items:center;padding:0 28px;background:var(--paper);position:sticky;top:0;z-index:50}
+#tbar-brand{font-family:var(--display);font-size:28px;letter-spacing:1px;border-right:2px solid var(--ink);padding-right:20px;margin-right:20px}
+.tbar-info{font-family:var(--mono);font-size:11px;flex:1}
+.tbar-tag{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;border:1px solid #ccc;padding:3px 10px;margin-right:8px;color:#666}
+#tbar-logout{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;padding:6px 14px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;transition:all 0.15s}
+#tbar-logout:hover{background:var(--ink);color:#fff}
+#tabs{display:flex;border-bottom:2px solid var(--ink);background:var(--cream)}
+.tab{padding:12px 24px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;cursor:pointer;color:#888;border-right:1px solid #ccc;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s}
+.tab:hover{color:var(--ink);background:#fff}
+.tab.on{color:var(--ink);background:#fff;border-bottom-color:#fff;font-weight:500}
+#content{padding:28px;flex:1}
+.page{display:none}.page.on{display:block}
+.pg-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.pg-title{font-family:var(--display);font-size:52px;letter-spacing:2px;line-height:1}
+.pg-meta{font-family:var(--mono);font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);margin-bottom:24px}
+.stat-box{padding:18px;border-right:2px solid var(--ink)}
+.stat-box:last-child{border-right:none}
+.stat-n{font-family:var(--display);font-size:44px;line-height:1}
+.stat-n.r{color:var(--red)}.stat-n.b{color:var(--blue)}.stat-n.g{color:var(--green)}.stat-n.a{color:var(--amber)}
+.stat-lbl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-top:4px}
+.panel{border:2px solid var(--ink);background:#fff;margin-bottom:20px}
+.panel-head{padding:12px 16px;border-bottom:2px solid var(--ink);display:flex;align-items:center;justify-content:space-between;background:var(--cream)}
+.panel-title{font-family:var(--mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1.5px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;padding:8px 10px;border-bottom:1px solid #ddd;text-align:left}
+.tbl td{padding:9px 10px;border-bottom:1px solid #eee;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafaf8}
+.mark-table{width:100%;border-collapse:collapse}
+.mark-table th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;padding:10px 12px;border-bottom:2px solid var(--ink);text-align:left;background:var(--cream)}
+.mark-table td{padding:10px 12px;border-bottom:1px solid #eee;vertical-align:middle}
+.mark-table tr:last-child td{border-bottom:none}
+.mark-table tr:hover td{background:#fafaf8}
+.status-sel{display:flex}
+.status-btn{padding:7px 16px;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border:1.5px solid #ccc;background:#fafaf8;cursor:pointer;transition:all 0.15s;margin-right:-1px}
+.status-btn.p.on{background:var(--green);border-color:var(--green);color:#fff;position:relative;z-index:1}
+.status-btn.a.on{background:var(--red);border-color:var(--red);color:#fff;position:relative;z-index:1}
+.status-btn.l.on{background:var(--amber);border-color:var(--amber);color:#fff;position:relative;z-index:1}
+.status-btn:not(.on):hover{background:#eee}
+.tag{display:inline-block;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;padding:3px 7px;font-weight:500}
+.tag-present{background:#e3fcef;color:#006644}
+.tag-absent{background:#ffebe6;color:#bf2600}
+.tag-late{background:#fffae6;color:#974f0c}
+.tag-info{background:#e6f0ff;color:#0747a6}
+.pbar-wrap{margin-bottom:10px}
+.pbar-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#888;margin-bottom:4px}
+.pbar-track{height:6px;background:#eee}
+.pbar-fill{height:6px;transition:width 0.4s}
+.pbar-fill.g{background:var(--green)}.pbar-fill.a{background:var(--amber)}.pbar-fill.r{background:var(--red)}
+.info-strip{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);margin-bottom:24px;background:#fff}
+.info-cell{padding:16px 18px;border-right:2px solid var(--ink)}
+.info-cell:last-child{border-right:none}
+.info-val{font-family:var(--display);font-size:20px;letter-spacing:1px;line-height:1;margin-bottom:4px}
+.info-key{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888}
+.msg{display:none;font-family:var(--mono);font-size:11px;padding:10px 12px;border-left:3px solid}
+.msg.ok{display:block;border-color:var(--green);background:#e3fcef;color:#006644}
+.msg.er{display:block;border-color:var(--red);background:#ffebe6;color:#bf2600}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;padding:10px 16px;z-index:999;opacity:0;transform:translateY(6px);transition:all 0.25s;pointer-events:none;border-left:3px solid #fff}
+#toast.show{opacity:1;transform:translateY(0)}
+.empty{font-family:var(--mono);font-size:11px;color:#aaa;padding:20px;text-align:center;text-transform:uppercase;letter-spacing:1px}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-top">
+      <div class="login-brand">AMS</div>
+      <div class="login-role">Teacher Portal</div>
+    </div>
+    <div class="login-body">
+      <div class="login-title">Sign in with your credentials</div>
+      <div class="fg"><label>Email Address</label><input id="l-email" type="email" placeholder="teacher@college.edu" onkeydown="if(event.key==='Enter')login()"></div>
+      <div class="fg"><label>Your Name</label><input id="l-name" placeholder="e.g. Dr. Ravi Kumar" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="btn btn-full" onclick="login()">Login →</button>
+      <div id="l-err" class="login-err">Teacher not found. Check your email and name.</div>
+    </div>
+  </div>
+</div>
+
+<div id="portal">
+  <div id="tbar">
+    <div id="tbar-brand">AMS</div>
+    <div class="tbar-info" id="tbar-name">—</div>
+    <span class="tbar-tag" id="tbar-subject">—</span>
+    <span class="tbar-tag" id="tbar-dept">—</span>
+    <button id="tbar-logout" onclick="logout()">Logout</button>
+  </div>
+  <div id="tabs">
+    <div class="tab on" onclick="go('mark',this)">Mark Attendance</div>
+    <div class="tab" onclick="go('records',this)">Records</div>
+    <div class="tab" onclick="go('summary',this)">Summary</div>
+  </div>
+  <div id="content">
+
+    <div class="page on" id="pg-mark">
+      <div class="pg-head">
+        <div class="pg-title">Mark Attendance</div>
+        <div class="pg-meta" id="mk-meta">—</div>
+      </div>
+      <div class="info-strip">
+        <div class="info-cell"><div class="info-val" id="mk-name">—</div><div class="info-key">Teacher</div></div>
+        <div class="info-cell"><div class="info-val" id="mk-sub">—</div><div class="info-key">Subject</div></div>
+        <div class="info-cell"><div class="info-val" id="mk-dept">—</div><div class="info-key">Department</div></div>
+        <div class="info-cell"><div class="info-val" id="mk-sem">—</div><div class="info-key">Semester</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Class Session</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="date" id="mk-date" style="padding:6px 10px;border:1.5px solid #ccc;font-family:var(--mono);font-size:11px;background:#fafaf8;outline:none">
+            <button class="btn btn-sm btn-ghost" onclick="markAll('Present')">All Present</button>
+            <button class="btn btn-sm btn-ghost" onclick="markAll('Absent')">All Absent</button>
+          </div>
+        </div>
+        <div id="student-list-wrap"><div class="empty">Loading students...</div></div>
+        <div style="padding:14px 16px;border-top:1px solid #eee;display:flex;align-items:center;gap:14px">
+          <button class="btn btn-green" onclick="saveAttendance()">Save Attendance</button>
+          <span style="font-family:var(--mono);font-size:11px;color:#888" id="mk-count"></span>
+        </div>
+        <div id="mk-msg" class="msg" style="margin:0 16px 14px"></div>
+      </div>
+    </div>
+
+    <div class="page" id="pg-records">
+      <div class="pg-head">
+        <div class="pg-title">Records</div>
+        <div class="pg-meta">Attendance you have marked</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Attendance Log</span>
+          <input type="date" id="rec-filter" onchange="loadRecords()" style="padding:5px 9px;border:1.5px solid #ccc;font-family:var(--mono);font-size:11px;background:#fafaf8;outline:none">
+        </div>
+        <table class="tbl">
+          <thead><tr><th>Date</th><th>Student</th><th>Roll No</th><th>Subject</th><th>Status</th></tr></thead>
+          <tbody id="rec-body"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page" id="pg-summary">
+      <div class="pg-head">
+        <div class="pg-title">Summary</div>
+        <div class="pg-meta">Student-wise attendance overview</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-n b" id="sm-total">—</div><div class="stat-lbl">Total Students</div></div>
+        <div class="stat-box"><div class="stat-n g" id="sm-a75">—</div><div class="stat-lbl">Above 75%</div></div>
+        <div class="stat-box"><div class="stat-n a" id="sm-b75">—</div><div class="stat-lbl">50 to 75%</div></div>
+        <div class="stat-box"><div class="stat-n r" id="sm-b50">—</div><div class="stat-lbl">Below 50%</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Attendance Percentage — <span id="sm-sub">—</span></span></div>
+        <div style="padding:16px" id="sm-bars"><div class="empty">Loading...</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Defaulters — Below 75%</span></div>
+        <table class="tbl">
+          <thead><tr><th>Roll No</th><th>Name</th><th>Present</th><th>Total Classes</th><th>Percentage</th></tr></thead>
+          <tbody id="sm-def"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const SB_URL='https://fjnpczqbvnanbrrquykn.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqbnBjenFidm5hbmJycnF1eWtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5MjE2NjAsImV4cCI6MjA4OTQ5NzY2MH0.Iun1f9Bm4ATKOYF8XzXoIWoqsxZxk8jFAXQ8T_bORd4';
+const db=supabase.createClient(SB_URL,SB_KEY);
+let teacher=null,students=[],statusMap={};
+
+function toast(msg,ok=true){const t=document.getElementById('toast');t.textContent=(ok?'✓ ':'✗ ')+msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+function showMsg(id,msg,type='ok'){const el=document.getElementById(id);el.className='msg '+type;el.textContent=msg;setTimeout(()=>{el.className='msg';el.textContent=''},5000)}
+function today(){return new Date().toISOString().split('T')[0]}
+
+async function login(){
+  const email=document.getElementById('l-email').value.trim().toLowerCase();
+  const name=document.getElementById('l-name').value.trim();
+  if(!email||!name){showErr('Fill both fields.');return}
+  const{data,error}=await db.from('teachers').select('*').ilike('email',email).single();
+  if(error||!data){showErr('Email not found. Contact your admin.');return}
+  if(!data.name.toLowerCase().includes(name.toLowerCase())&&!name.toLowerCase().includes(data.name.toLowerCase())){
+    showErr('Name does not match. Try your full name.');return;
+  }
+  teacher=data;
+  sessionStorage.setItem('ams_teacher',JSON.stringify(teacher));
+  showPortal();
+}
+function showErr(msg){const e=document.getElementById('l-err');e.textContent=msg;e.style.display='block';setTimeout(()=>e.style.display='none',4000)}
+function logout(){sessionStorage.removeItem('ams_teacher');teacher=null;students=[];statusMap={};document.getElementById('portal').style.display='none';document.getElementById('login-screen').style.display='flex'}
+
+async function showPortal(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('portal').style.display='flex';
+  document.getElementById('portal').style.flexDirection='column';
+  document.getElementById('tbar-name').textContent=teacher.name;
+  document.getElementById('tbar-subject').textContent=teacher.subject;
+  document.getElementById('tbar-dept').textContent=teacher.department+' Sem '+teacher.semester;
+  document.getElementById('mk-name').textContent=teacher.name;
+  document.getElementById('mk-sub').textContent=teacher.subject;
+  document.getElementById('mk-dept').textContent=teacher.department;
+  document.getElementById('mk-sem').textContent='Sem '+teacher.semester;
+  document.getElementById('mk-meta').textContent=teacher.subject+' · '+teacher.department+' · Sem '+teacher.semester;
+  document.getElementById('mk-date').value=today();
+  await loadStudents();
+  renderMarkTable();
+}
+
+async function loadStudents(){
+  const{data}=await db.from('students').select('id,name,roll_number,email').eq('department',teacher.department).eq('semester',teacher.semester).order('roll_number');
+  students=data||[];
+  students.forEach(s=>{if(!statusMap[s.id])statusMap[s.id]='Present'});
+}
+
+function renderMarkTable(){
+  if(!students.length){document.getElementById('student-list-wrap').innerHTML='<div class="empty">No students found for '+teacher.department+' Semester '+teacher.semester+'</div>';return}
+  let html='<table class="mark-table"><thead><tr><th>#</th><th>Roll No</th><th>Student Name</th><th>Mark Status</th></tr></thead><tbody>';
+  students.forEach((s,i)=>{
+    const st=statusMap[s.id]||'Present';
+    html+=`<tr id="row-${s.id}">
+      <td style="font-family:var(--mono);font-size:11px;color:#bbb;width:36px">${i+1}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:#666">${s.roll_number}</td>
+      <td style="font-weight:500">${s.name}</td>
+      <td><div class="status-sel">
+        <button class="status-btn p ${st==='Present'?'on':''}" onclick="setStatus('${s.id}','Present',this)">Present</button>
+        <button class="status-btn a ${st==='Absent'?'on':''}" onclick="setStatus('${s.id}','Absent',this)">Absent</button>
+        <button class="status-btn l ${st==='Late'?'on':''}" onclick="setStatus('${s.id}','Late',this)">Late</button>
+      </div></td></tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('student-list-wrap').innerHTML=html;
+  updateCount();
+}
+
+function setStatus(sid,status,btn){
+  statusMap[sid]=status;
+  const row=document.getElementById('row-'+sid);
+  row.querySelectorAll('.status-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  updateCount();
+}
+
+function markAll(status){
+  students.forEach(s=>{
+    statusMap[s.id]=status;
+    const row=document.getElementById('row-'+s.id);
+    if(row){row.querySelectorAll('.status-btn').forEach(b=>b.classList.remove('on'));row.querySelector('.status-btn.'+(status==='Present'?'p':status==='Absent'?'a':'l'))?.classList.add('on')}
+  });
+  updateCount();
+}
+
+function updateCount(){
+  const p=Object.values(statusMap).filter(v=>v==='Present').length;
+  const a=Object.values(statusMap).filter(v=>v==='Absent').length;
+  const l=Object.values(statusMap).filter(v=>v==='Late').length;
+  document.getElementById('mk-count').textContent='Present: '+p+' | Absent: '+a+' | Late: '+l;
+}
+
+async function saveAttendance(){
+  const date=document.getElementById('mk-date').value;
+  if(!date){showMsg('mk-msg','Select a date first.','er');return}
+  if(!students.length){showMsg('mk-msg','No students loaded.','er');return}
+  const hour=document.getElementById('mk-hour')?.value||'1';
+  const records=students.map(s=>({student_id:s.id,subject:teacher.subject,date,hour,status:statusMap[s.id]||'Present'}));
+  const{error}=await db.from('attendance').upsert(records,{onConflict:'student_id,date,hour'});
+  if(error){showMsg('mk-msg','Error: '+error.message,'er');return}
+  const absents=students.filter(s=>statusMap[s.id]==='Absent');
+  for(const s of absents){
+    const{data:full}=await db.from('students').select('mentor_email,name').eq('id',s.id).single();
+    if(full?.mentor_email)await db.from('notifications').insert({recipient:full.mentor_email,type:'Attendance Alert',message:full.name+' was absent in '+teacher.subject+' on '+date+'. Marked by '+teacher.name+'.'});
+  }
+  showMsg('mk-msg','Saved for '+students.length+' students. '+absents.length+' alert(s) sent to mentors.');
+  toast('Attendance saved!');
+}
+
+function go(id,tabEl){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  tabEl.classList.add('on');
+  if(id==='records')loadRecords();
+  if(id==='summary')loadSummary();
+}
+
+async function loadRecords(){
+  const df=document.getElementById('rec-filter').value;
+  let q=db.from('attendance').select('*,students(name,roll_number)').eq('subject',teacher.subject).order('date',{ascending:false}).limit(100);
+  if(df)q=q.eq('date',df);
+  const{data}=await q;
+  document.getElementById('rec-body').innerHTML=data?.length?data.map(r=>
+    '<tr><td>'+r.date+'</td><td>'+r.students?.name+'</td><td style="font-family:var(--mono);font-size:11px;color:#888">'+r.students?.roll_number+'</td><td><span class="tag tag-info">'+r.subject+'</span></td><td><span class="tag tag-'+r.status.toLowerCase()+'">'+r.status+'</span></td></tr>'
+  ).join(''):'<tr><td colspan="5" class="empty">No records found</td></tr>';
+}
+
+async function loadSummary(){
+  document.getElementById('sm-sub').textContent=teacher.subject;
+  const{data:att}=await db.from('attendance').select('*,students(name,roll_number)').eq('subject',teacher.subject);
+  if(!att?.length){
+    document.getElementById('sm-bars').innerHTML='<div class="empty">No attendance data yet</div>';
+    document.getElementById('sm-def').innerHTML='<tr><td colspan="5" class="empty">No data</td></tr>';
+    ['sm-total','sm-a75','sm-b75','sm-b50'].forEach(id=>document.getElementById(id).textContent='0');
+    return;
+  }
+  const stuMap={};
+  att.forEach(a=>{
+    if(!stuMap[a.student_id])stuMap[a.student_id]={name:a.students?.name,roll:a.students?.roll_number,present:0,total:0};
+    stuMap[a.student_id].total++;
+    if(a.status==='Present'||a.status==='Late')stuMap[a.student_id].present++;
+  });
+  const entries=Object.values(stuMap).sort((a,b)=>(a.roll||'').localeCompare(b.roll||''));
+  const a75=entries.filter(e=>e.total>0&&(e.present/e.total)*100>=75).length;
+  const b75=entries.filter(e=>e.total>0&&(e.present/e.total)*100>=50&&(e.present/e.total)*100<75).length;
+  const b50=entries.filter(e=>e.total>0&&(e.present/e.total)*100<50).length;
+  document.getElementById('sm-total').textContent=entries.length;
+  document.getElementById('sm-a75').textContent=a75;
+  document.getElementById('sm-b75').textContent=b75;
+  document.getElementById('sm-b50').textContent=b50;
+  document.getElementById('sm-bars').innerHTML=entries.map(e=>{
+    const pct=e.total>0?Math.round((e.present/e.total)*100):0;
+    const cls=pct>=75?'g':pct>=50?'a':'r';
+    return'<div class="pbar-wrap"><div class="pbar-top"><span style="font-family:var(--mono);font-size:10px">'+e.roll+' — '+e.name+'</span><span>'+e.present+'/'+e.total+' · '+pct+'%</span></div><div class="pbar-track"><div class="pbar-fill '+cls+'" style="width:'+pct+'%"></div></div></div>';
+  }).join('');
+  const defaulters=entries.filter(e=>e.total>0&&(e.present/e.total)*100<75);
+  document.getElementById('sm-def').innerHTML=defaulters.length?defaulters.map(e=>{
+    const pct=e.total>0?Math.round((e.present/e.total)*100):0;
+    return'<tr><td style="font-family:var(--mono);font-size:11px">'+e.roll+'</td><td>'+e.name+'</td><td>'+e.present+'</td><td>'+e.total+'</td><td><span style="font-family:var(--display);font-size:22px;color:'+(pct<50?'var(--red)':'var(--amber)')+'">'+pct+'%</span></td></tr>';
+  }).join(''):'<tr><td colspan="5" class="empty">No defaulters — everyone above 75%!</td></tr>';
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const saved=sessionStorage.getItem('ams_teacher');
+  if(saved){teacher=JSON.parse(saved);showPortal()}
+});
+</script>
+</body>
+</html>

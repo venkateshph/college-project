@@ -1,0 +1,74 @@
+(Abstract –
+All-in-One Student Attendance & Academic Management System
+The All-in-One Student Attendance & Academic Management
+System is a web-based platform designed to digitalize and automate key academic
+and administrative tasks within educational institutions. The system integrates
+multiple essential features such as student attendance tracking, automated
+mentor notifications, weather-based holiday recommendations, exam seat
+allocation, and result management. By combining these modules into a single
+platform, the project aims to enhance efficiency, reduce manual effort, and
+improve communication between students, mentors, and college administration.
+This application is especially useful in colleges where large student
+populations require organized monitoring and coordination.
+ 
+Project
+Description:
+This project provides a centralized solution for
+managing day-to-day academic activities. The Attendance Module allows hour-wise
+marking of student attendance, and if a student is absent during any specific
+hour, the system automatically sends a notification to the class mentor. The
+system includes an integrated Weather API, which continuously monitors
+real-time weather conditions. In the case of heavy rain, storms, or unsafe
+weather, the application instantly alerts the college management and suggests
+declaring a holiday to ensure safety.
+ 
+The application also features an Automatic Exam Seat
+Arrangement System, which generates personalized exam room numbers and seat
+numbers for students. Additionally, the platform includes a Student Results
+Module where students can securely check their exam results. The system is
+built using modern web technologies to ensure reliability, user-friendliness,
+and efficient data handling. This project demonstrates practical usage of
+full-stack web development, automation, and external API integration.
+ 
+Project
+Modules:
+1. Student Attendance System – Hour-wise attendance
+marking with automatic absence detection.
+2. Mentor Notification Module – Sends instant alerts
+to mentors when a student is absent.
+3. Weather Monitoring API – Monitors real-time weather
+data and unsafe conditions.
+4. Holiday Recommendation System – Suggests holidays
+based on weather alerts.
+5. Automatic Exam Seat Arrangement – Generates exam
+rooms and seat numbers.
+6. Student Result Portal – Students can view internal
+& external results securely.
+7. Admin Dashboard – Full control over attendance,
+seating, results, and alerts.
+8. Student Portal – Access attendance, hall tickets,
+and results in one place.
+9. Notification System – Automated alerts for
+attendance issues and weather warnings.
+10. Search & Filter – Helps admin filter students
+by department or attendance status
+ 
+Hardware Requirements
+·       Minimum 4GB RAM
+·       At least 5GB free storage
+·       Internet connection for Weather API
+ 
+Software Requirements
+·       Python with Django 
+·       HTML, CSS, JavaScript, Bootstrap
+·       MySQL
+·       VS Code
+ 
+Specifications
+/ Tools Used:
+Backend: Python (Django)
+Frontend: HTML, CSS, JavaScript
+Database: MySQL
+API Used: OpenWeather API
+Others: CRUD operations, Bootstrap UI, automated
+notification system)

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMS — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#0a0a0a;--paper:#f5f2eb;--cream:#ede9df;
+  --red:#d63031;--blue:#0052cc;--green:#00875a;--amber:#f59f00;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--display:'Bebas Neue',sans-serif;
+}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+#shell{display:flex;min-height:100vh}
+#rail{width:200px;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100}
+#board{margin-left:200px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.rail-brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.rail-brand-big{font-family:var(--display);font-size:32px;letter-spacing:1px;line-height:1;color:#fff}
+.rail-brand-sub{font-family:var(--mono);font-size:9px;color:rgba(255,255,255,0.4);margin-top:4px;text-transform:uppercase;letter-spacing:2px}
+.rail-nav{padding:12px 0;flex:1}
+.nav-link{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;font-family:var(--mono);font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:0.5px;border-left:2px solid transparent;transition:all 0.15s;text-transform:uppercase}
+.nav-link:hover{color:#fff;background:rgba(255,255,255,0.05)}
+.nav-link.on{color:#fff;border-left-color:#fff;background:rgba(255,255,255,0.08)}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.6;flex-shrink:0}
+.rail-foot{padding:16px 18px;border-top:1px solid rgba(255,255,255,0.1);font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.35)}
+.rail-foot strong{display:block;color:rgba(255,255,255,0.7);font-size:11px;margin-bottom:2px}
+#topbar{height:52px;border-bottom:2px solid var(--ink);display:flex;align-items:center;padding:0 28px;gap:16px;background:var(--paper);position:sticky;top:0;z-index:50}
+#topbar-title{font-family:var(--display);font-size:22px;letter-spacing:1px;flex:1}
+#topbar-time{font-family:var(--mono);font-size:11px;color:#666;border:1px solid #ccc;padding:4px 10px}
+#content{padding:28px;flex:1}
+.page{display:none}.page.on{display:block}
+.pg-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.pg-title{font-family:var(--display);font-size:52px;letter-spacing:2px;line-height:1}
+.pg-meta{font-family:var(--mono);font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:28px;border:2px solid var(--ink)}
+.stat-box{padding:20px 18px;border-right:2px solid var(--ink)}
+.stat-box:last-child{border-right:none}
+.stat-n{font-family:var(--display);font-size:56px;letter-spacing:1px;line-height:1}
+.stat-n.r{color:var(--red)}.stat-n.b{color:var(--blue)}.stat-n.g{color:var(--green)}.stat-n.a{color:var(--amber)}
+.stat-lbl{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-top:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.panel{border:2px solid var(--ink);background:#fff}
+.panel-head{padding:12px 16px;border-bottom:2px solid var(--ink);display:flex;align-items:center;justify-content:space-between;background:var(--cream)}
+.panel-title{font-family:var(--mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1.5px}
+.panel-body{padding:16px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#888;padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;font-weight:500}
+.tbl td{padding:9px 10px;border-bottom:1px solid #eee;vertical-align:middle;font-size:13px}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafaf8}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#666;margin-bottom:5px}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 11px;border:1.5px solid #ccc;background:#fafaf8;font-family:var(--mono);font-size:12px;color:var(--ink);outline:none;transition:border-color 0.15s;border-radius:0}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--ink)}
+.fg select option{background:#fff}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;font-family:var(--mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border:2px solid var(--ink);background:var(--ink);color:#fff;transition:all 0.15s;border-radius:0}
+.btn:hover{background:#fff;color:var(--ink)}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#fff}
+.btn-red{background:var(--red);border-color:var(--red);color:#fff}
+.btn-red:hover{background:#fff;color:var(--red)}
+.btn-sm{padding:5px 10px;font-size:10px}
+.btn-green{background:var(--green);border-color:var(--green);color:#fff}
+.btn-green:hover{background:#fff;color:var(--green)}
+.tag{display:inline-block;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;padding:3px 7px;font-weight:500}
+.tag-present{background:#e3fcef;color:#006644}
+.tag-absent{background:#ffebe6;color:#bf2600}
+.tag-late{background:#fffae6;color:#974f0c}
+.tag-pass{background:#e3fcef;color:#006644}
+.tag-fail{background:#ffebe6;color:#bf2600}
+.tag-info{background:#e6f0ff;color:#0747a6}
+.msg{display:none;font-family:var(--mono);font-size:11px;padding:10px 12px;margin-top:12px;border-left:3px solid}
+.msg.ok{display:block;border-color:var(--green);background:#e3fcef;color:#006644}
+.msg.er{display:block;border-color:var(--red);background:#ffebe6;color:#bf2600}
+.hours{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.hr-btn{padding:5px 14px;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;border:1.5px solid #ccc;background:transparent;cursor:pointer;transition:all 0.15s}
+.hr-btn.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.wx-big{font-family:var(--display);font-size:88px;letter-spacing:2px;line-height:1}
+.wx-label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#888;margin-top:6px}
+.wx-warn{background:#ffebe6;border-left:3px solid var(--red);padding:10px 14px;margin-top:14px;font-family:var(--mono);font-size:11px;color:#bf2600;display:none}
+.rule{border:none;border-top:1.5px solid #e0ddd5;margin:18px 0}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;padding:10px 16px;z-index:999;opacity:0;transform:translateY(6px);transition:all 0.25s;pointer-events:none;border-left:3px solid #fff}
+#toast.show{opacity:1;transform:translateY(0)}
+.empty{font-family:var(--mono);font-size:11px;color:#aaa;padding:20px;text-align:center;text-transform:uppercase;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="shell">
+<nav id="rail">
+  <div class="rail-brand">
+    <div class="rail-brand-big">AMS</div>
+    <div class="rail-brand-sub">Academic Mgmt System</div>
+  </div>
+  <div class="rail-nav">
+    <div class="nav-link on" onclick="go('dashboard')"><span class="nav-dot"></span>Dashboard</div>
+    <div class="nav-link" onclick="go('students')"><span class="nav-dot"></span>Students</div>
+    <div class="nav-link" onclick="go('attendance')"><span class="nav-dot"></span>Attendance</div>
+    <div class="nav-link" onclick="go('weather')"><span class="nav-dot"></span>Weather</div>
+    <div class="nav-link" onclick="go('seating')"><span class="nav-dot"></span>Exam Seating</div>
+    <div class="nav-link" onclick="go('results')"><span class="nav-dot"></span>Results</div>
+    <div class="nav-link" onclick="go('notifs')"><span class="nav-dot"></span>Notifications</div>
+    <div class="nav-link" onclick="go('teachers')"><span class="nav-dot"></span>Teachers</div>
+  </div>
+  <div class="rail-foot"><strong>Administrator</strong>System Active</div>
+</nav>
+
+<div id="board">
+  <div id="topbar">
+    <div id="topbar-title">Dashboard</div>
+    <div id="topbar-time">—</div>
+  </div>
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page on" id="pg-dashboard">
+      <div class="pg-head"><div class="pg-title">Overview</div><div class="pg-meta">Today's snapshot</div></div>
+      <div class="stat-row">
+        <div class="stat-box"><div class="stat-n b" id="st-students">—</div><div class="stat-lbl">Total Students</div></div>
+        <div class="stat-box"><div class="stat-n g" id="st-present">—</div><div class="stat-lbl">Present Today</div></div>
+        <div class="stat-box"><div class="stat-n r" id="st-absent">—</div><div class="stat-lbl">Absent Today</div></div>
+        <div class="stat-box"><div class="stat-n a" id="st-notifs">—</div><div class="stat-lbl">Alerts Sent</div></div>
+      </div>
+      <div class="g2">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Recent Attendance</span></div>
+          <table class="tbl"><thead><tr><th>Name</th><th>Dept</th><th>Hour</th><th>Status</th></tr></thead>
+          <tbody id="db-att"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Recent Alerts</span></div>
+          <table class="tbl"><thead><tr><th>Recipient</th><th>Type</th><th>Time</th></tr></thead>
+          <tbody id="db-notifs"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENTS -->
+    <div class="page" id="pg-students">
+      <div class="pg-head"><div class="pg-title">Students</div><div class="pg-meta">Manage records</div></div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Add Student</span></div>
+        <div class="panel-body">
+          <div class="frow">
+            <div class="fg"><label>Full Name</label><input id="s-name" placeholder="e.g. Priya Sharma"></div>
+            <div class="fg"><label>Roll Number</label><input id="s-roll" placeholder="e.g. CS2024001"></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Department</label>
+              <select id="s-dept"><option value="">— Select —</option>
+              <option>Computer Science</option><option>Information Technology</option>
+              <option>Electronics</option><option>Mechanical</option><option>Civil</option></select>
+            </div>
+            <div class="fg"><label>Semester</label>
+              <select id="s-sem"><option value="">— Select —</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option></select>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>Student Email</label><input id="s-email" type="email" placeholder="student@college.edu"></div>
+            <div class="fg"><label>Mentor Email</label><input id="s-mentor" type="email" placeholder="mentor@college.edu"></div>
+          </div>
+          <button class="btn" onclick="addStudent()">+ Add Student</button>
+          <div id="s-msg" class="msg"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">All Students</span>
+          <input id="s-search" placeholder="Search name / roll…" style="width:200px;padding:5px 9px;border:1.5px solid #ccc;font-family:var(--mono);font-size:11px;background:#fafaf8" oninput="filterStudents()">
+        </div>
+        <table class="tbl"><thead><tr><th>Roll No</th><th>Name</th><th>Department</th><th>Semester</th><th>Email</th><th></th></tr></thead>
+        <tbody id="s-table"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div class="page" id="pg-attendance">
+      <div class="pg-head"><div class="pg-title">Attendance</div><div class="pg-meta">Hour-wise marking</div></div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Mark Attendance</span></div>
+        <div class="panel-body">
+          <div class="frow" style="margin-bottom:12px">
+            <div class="fg"><label>Date</label><input type="date" id="a-date"></div>
+            <div class="fg"><label>Department</label>
+              <select id="a-dept" onchange="loadAttStudents()">
+                <option value="">— Select —</option>
+                <option>Computer Science</option><option>Information Technology</option>
+                <option>Electronics</option><option>Mechanical</option><option>Civil</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg"><label>Hour</label>
+            <div class="hours">
+              <button class="hr-btn on" onclick="pickHour(this,'1')">H1</button>
+              <button class="hr-btn" onclick="pickHour(this,'2')">H2</button>
+              <button class="hr-btn" onclick="pickHour(this,'3')">H3</button>
+              <button class="hr-btn" onclick="pickHour(this,'4')">H4</button>
+              <button class="hr-btn" onclick="pickHour(this,'5')">H5</button>
+              <button class="hr-btn" onclick="pickHour(this,'6')">H6</button>
+            </div>
+          </div>
+          <div id="a-list"></div>
+          <button class="btn" style="margin-top:14px" onclick="saveAttendance()">Save Attendance</button>
+          <div id="a-msg" class="msg"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Attendance Log</span></div>
+        <table class="tbl"><thead><tr><th>Date</th><th>Student</th><th>Department</th><th>Hour</th><th>Status</th></tr></thead>
+        <tbody id="a-records"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- WEATHER -->
+    <div class="page" id="pg-weather">
+      <div class="pg-head"><div class="pg-title">Weather</div><div class="pg-meta">Monitor & holidays</div></div>
+      <div class="g2" style="margin-bottom:20px">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Live Conditions</span><button class="btn btn-sm btn-ghost" onclick="getWeather()">Refresh</button></div>
+          <div class="panel-body">
+            <div class="wx-big" id="wx-temp">—°</div>
+            <div class="wx-label" id="wx-desc">Enter city and fetch</div>
+            <div style="font-family:var(--mono);font-size:10px;color:#aaa;margin-top:4px" id="wx-city">—</div>
+            <div class="wx-warn" id="wx-warn">⚠ Unsafe weather — recommend declaring a holiday.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Holiday Declaration</span></div>
+          <div class="panel-body">
+            <div class="fg"><label>City</label><input id="wx-city-in" value="Chennai"></div>
+            <button class="btn btn-ghost" onclick="getWeather()" style="margin-bottom:14px">Check Weather</button>
+            <hr class="rule">
+            <div class="fg"><label>Holiday Date</label><input type="date" id="hol-date"></div>
+            <div class="fg"><label>Reason</label><input id="hol-reason" placeholder="e.g. Heavy Rain"></div>
+            <button class="btn btn-green" onclick="declareHoliday()">Declare Holiday</button>
+            <div id="hol-msg" class="msg"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Holiday Log</span></div>
+        <table class="tbl"><thead><tr><th>Date</th><th>Reason</th><th>Declared At</th></tr></thead>
+        <tbody id="hol-table"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- SEATING -->
+    <div class="page" id="pg-seating">
+      <div class="pg-head"><div class="pg-title">Exam Seating</div><div class="pg-meta">Auto-generate hall tickets</div></div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Generate Arrangement</span></div>
+        <div class="panel-body">
+          <div class="frow">
+            <div class="fg"><label>Exam Name</label><input id="ex-name" placeholder="e.g. Internal — Nov 2024"></div>
+            <div class="fg"><label>Exam Date</label><input type="date" id="ex-date"></div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label>No. of Rooms</label><input type="number" id="ex-rooms" value="3" min="1"></div>
+            <div class="fg"><label>Seats per Room</label><input type="number" id="ex-seats" value="30" min="1"></div>
+          </div>
+          <button class="btn" onclick="genSeating()">Generate Seating</button>
+          <div id="ex-msg" class="msg"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Seating Records</span></div>
+        <table class="tbl"><thead><tr><th>Student</th><th>Roll No</th><th>Exam</th><th>Room</th><th>Seat</th><th>Date</th></tr></thead>
+        <tbody id="ex-table"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="page" id="pg-results">
+      <div class="pg-head"><div class="pg-title">Results</div><div class="pg-meta">Exam marks & grades</div></div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Add Result</span></div>
+        <div class="panel-body">
+          <div class="frow">
+            <div class="fg"><label>Student</label><select id="r-stu"><option value="">— Select —</option></select></div>
+            <div class="fg"><label>Exam Name</label><input id="r-exam" placeholder="e.g. Mid Semester"></div>
+          </div>
+          <div class="frow3">
+            <div class="fg"><label>Subject</label><input id="r-sub" placeholder="e.g. Data Structures"></div>
+            <div class="fg"><label>Marks Obtained</label><input type="number" id="r-marks" min="0"></div>
+            <div class="fg"><label>Total Marks</label><input type="number" id="r-total" value="100"></div>
+          </div>
+          <button class="btn" onclick="addResult()">+ Add Result</button>
+          <div id="r-msg" class="msg"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Results Records</span></div>
+        <table class="tbl"><thead><tr><th>Student</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Total</th><th>Grade</th></tr></thead>
+        <tbody id="r-table"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div class="page" id="pg-notifs">
+      <div class="pg-head"><div class="pg-title">Notifications</div><div class="pg-meta">Alerts & messages</div></div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Send Manual Alert</span></div>
+        <div class="panel-body">
+          <div class="frow">
+            <div class="fg"><label>Recipient Email</label><input id="n-to" type="email" placeholder="mentor@college.edu"></div>
+            <div class="fg"><label>Type</label>
+              <select id="n-type"><option>Attendance Alert</option><option>Weather Warning</option><option>Holiday Notice</option><option>General</option></select>
+            </div>
+          </div>
+          <div class="fg"><label>Message</label><textarea id="n-msg" rows="3" placeholder="Type message…"></textarea></div>
+          <button class="btn" onclick="sendNotif()">Send Notification</button>
+          <div id="n-res" class="msg"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Notification Log</span></div>
+        <table class="tbl"><thead><tr><th>To</th><th>Type</th><th>Message</th><th>Sent</th></tr></thead>
+        <tbody id="n-table"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- TEACHERS -->
+    <div class="page" id="pg-teachers">
+      <div class="pg-head"><div class="pg-title">Teachers</div><div class="pg-meta">Manage teacher accounts</div></div>
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><span class="panel-title">Add Teacher</span></div>
+        <div class="panel-body">
+          <div class="frow">
+            <div class="fg"><label>Full Name</label><input id="t-name" placeholder="e.g. Dr. Ravi Kumar"></div>
+            <div class="fg"><label>Email</label><input id="t-email" type="email" placeholder="teacher@college.edu"></div>
+          </div>
+          <div class="frow3">
+            <div class="fg"><label>Subject</label><input id="t-subject" placeholder="e.g. Data Structures"></div>
+            <div class="fg"><label>Department</label>
+              <select id="t-dept"><option value="">— Select —</option>
+              <option>Computer Science</option><option>Information Technology</option>
+              <option>Electronics</option><option>Mechanical</option><option>Civil</option></select>
+            </div>
+            <div class="fg"><label>Semester</label>
+              <select id="t-sem"><option value="">— Select —</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option></select>
+            </div>
+          </div>
+          <button class="btn" onclick="addTeacher()">+ Add Teacher</button>
+          <div id="t-msg" class="msg"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">All Teachers</span></div>
+        <table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Subject</th><th>Department</th><th>Semester</th><th></th></tr></thead>
+        <tbody id="t-table"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+<div id="toast"></div>
+
+<script>
+const SB_URL='https://fjnpczqbvnanbrrquykn.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqbnBjenFidm5hbmJycnF1eWtuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5MjE2NjAsImV4cCI6MjA4OTQ5NzY2MH0.Iun1f9Bm4ATKOYF8XzXoIWoqsxZxk8jFAXQ8T_bORd4';
+const db=supabase.createClient(SB_URL,SB_KEY);
+let selHour='1',attMap={},allStudents=[];
+const titles={dashboard:'Dashboard',students:'Students',attendance:'Attendance',weather:'Weather',seating:'Exam Seating',results:'Results',notifs:'Notifications',teachers:'Teachers'};
+
+setInterval(()=>{document.getElementById('topbar-time').textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})},1000);
+
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  document.querySelectorAll('.nav-link').forEach(n=>{if(n.textContent.trim().toLowerCase().replace(/\s/g,'').includes(id.replace('notifs','notif')))n.classList.add('on')});
+  document.getElementById('topbar-title').textContent=titles[id]||id;
+  ({dashboard:loadDash,students:loadStudents,attendance:()=>{setToday();loadAttLog()},weather:()=>{getWeather();loadHols()},seating:loadSeating,results:()=>{loadRStudents();loadResults()},notifs:loadNotifs,teachers:loadTeachers})[id]?.();
+}
+
+function toast(msg,ok=true){const t=document.getElementById('toast');t.textContent=(ok?'✓ ':'✗ ')+msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+function showMsg(id,msg,type='ok'){const el=document.getElementById(id);el.className='msg '+type;el.textContent=msg;setTimeout(()=>{el.className='msg';el.textContent=''},5000)}
+function td(dt){return dt?new Date(dt).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}):'—'}
+
+async function loadDash(){
+  const today=new Date().toISOString().split('T')[0];
+  const[{data:stu},{data:pre},{data:abs},{data:nf}]=await Promise.all([
+    db.from('students').select('id'),
+    db.from('attendance').select('id').eq('date',today).eq('status','Present'),
+    db.from('attendance').select('id').eq('date',today).eq('status','Absent'),
+    db.from('notifications').select('id')
+  ]);
+  document.getElementById('st-students').textContent=stu?.length??'—';
+  document.getElementById('st-present').textContent=pre?.length??'—';
+  document.getElementById('st-absent').textContent=abs?.length??'—';
+  document.getElementById('st-notifs').textContent=nf?.length??'—';
+  const{data:ar}=await db.from('attendance').select('*,students(name,department)').order('created_at',{ascending:false}).limit(6);
+  document.getElementById('db-att').innerHTML=ar?.length?ar.map(a=>`<tr><td>${a.students?.name||'—'}</td><td>${a.students?.department||'—'}</td><td>H${a.hour}</td><td><span class="tag tag-${a.status.toLowerCase()}">${a.status}</span></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No data</td></tr>';
+  const{data:nr}=await db.from('notifications').select('*').order('created_at',{ascending:false}).limit(5);
+  document.getElementById('db-notifs').innerHTML=nr?.length?nr.map(n=>`<tr><td>${n.recipient}</td><td><span class="tag tag-info">${n.type}</span></td><td>${td(n.created_at)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">No data</td></tr>';
+}
+
+async function loadStudents(){const{data}=await db.from('students').select('*').order('created_at',{ascending:false});allStudents=data||[];renderStudents(allStudents)}
+function renderStudents(list){document.getElementById('s-table').innerHTML=list.length?list.map(s=>`<tr><td style="font-family:var(--mono);font-size:11px">${s.roll_number}</td><td>${s.name}</td><td>${s.department}</td><td>${s.semester}</td><td style="font-family:var(--mono);font-size:11px">${s.email}</td><td><button class="btn btn-red btn-sm" onclick="delStudent('${s.id}')">Del</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">No students</td></tr>'}
+function filterStudents(){const q=document.getElementById('s-search').value.toLowerCase();renderStudents(allStudents.filter(s=>s.name.toLowerCase().includes(q)||s.roll_number.toLowerCase().includes(q)))}
+async function addStudent(){
+  const v=id=>document.getElementById(id).value.trim();
+  const[name,roll,dept,sem,email,mentor]=[v('s-name'),v('s-roll'),document.getElementById('s-dept').value,document.getElementById('s-sem').value,v('s-email'),v('s-mentor')];
+  if(!name||!roll||!dept||!sem||!email)return showMsg('s-msg','Fill all required fields.','er');
+  const{error}=await db.from('students').insert({name,roll_number:roll,department:dept,semester:sem,email,mentor_email:mentor});
+  if(error)return showMsg('s-msg','Error: '+error.message,'er');
+  showMsg('s-msg','Student added.');['s-name','s-roll','s-email','s-mentor'].forEach(id=>document.getElementById(id).value='');loadStudents();
+}
+async function delStudent(id){
+  if(!confirm('Delete this student and all their records?'))return;
+  await db.from('attendance').delete().eq('student_id',id);
+  await db.from('results').delete().eq('student_id',id);
+  await db.from('exam_seating').delete().eq('student_id',id);
+  const{error}=await db.from('students').delete().eq('id',id);
+  if(error)return toast('Delete failed: '+error.message,false);
+  toast('Student deleted');
+  loadStudents();
+}
+
+function setToday(){document.getElementById('a-date').value=new Date().toISOString().split('T')[0]}
+function pickHour(btn,h){document.querySelectorAll('.hr-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');selHour=h}
+async function loadAttStudents(){
+  const dept=document.getElementById('a-dept').value;if(!dept)return;
+  const{data}=await db.from('students').select('id,name,roll_number').eq('department',dept);
+  attMap={};const c=document.getElementById('a-list');
+  if(!data?.length){c.innerHTML='<p style="font-family:var(--mono);font-size:11px;color:#aaa;margin-top:10px">No students in this department.</p>';return}
+  c.innerHTML=`<table class="tbl" style="margin-top:12px"><thead><tr><th>Roll</th><th>Name</th><th>Status</th></tr></thead><tbody>`+
+    data.map(s=>`<tr><td style="font-family:var(--mono);font-size:11px">${s.roll_number}</td><td>${s.name}</td><td><select id="att-${s.id}" style="width:110px;padding:5px 8px;border:1.5px solid #ccc;font-family:var(--mono);font-size:11px;background:#fafaf8"><option>Present</option><option>Absent</option><option>Late</option></select></td></tr>`).join('')+`</tbody></table>`;
+  data.forEach(s=>attMap[s.id]=s);
+}
+async function saveAttendance(){
+  const date=document.getElementById('a-date').value,dept=document.getElementById('a-dept').value;
+  if(!date||!dept)return showMsg('a-msg','Select date and department.','er');
+  if(!Object.keys(attMap).length)return showMsg('a-msg','Load students first.','er');
+  const records=Object.keys(attMap).map(id=>({student_id:id,date,hour:selHour,status:document.getElementById('att-'+id)?.value||'Present'}));
+  const{error}=await db.from('attendance').upsert(records,{onConflict:'student_id,date,hour'});
+  if(error)return showMsg('a-msg','Error: '+error.message,'er');
+  const absents=records.filter(r=>r.status==='Absent');
+  for(const r of absents){const{data:full}=await db.from('students').select('mentor_email,name').eq('id',r.student_id).single();if(full?.mentor_email)await db.from('notifications').insert({recipient:full.mentor_email,type:'Attendance Alert',message:`${full.name} was absent during Hour ${selHour} on ${date}.`})}
+  showMsg('a-msg',`Saved! ${absents.length} absence alert(s) sent.`);loadAttLog();
+}
+async function loadAttLog(){
+  const{data}=await db.from('attendance').select('*,students(name,department)').order('created_at',{ascending:false}).limit(30);
+  document.getElementById('a-records').innerHTML=data?.length?data.map(a=>`<tr><td>${a.date}</td><td>${a.students?.name||'—'}</td><td>${a.students?.department||'—'}</td><td>H${a.hour}</td><td><span class="tag tag-${a.status.toLowerCase()}">${a.status}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No records</td></tr>';
+}
+
+async function getWeather(){
+  const city=document.getElementById('wx-city-in').value.trim()||'Chennai';
+  const key='d31088d5004352faa68ac84b9847a9fc';
+  try{
+    const res=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${key}&units=metric`);
+    const d=await res.json();
+    if(res.status===401){
+      document.getElementById('wx-temp').textContent='–';
+      document.getElementById('wx-desc').textContent='API key not activated yet. Please wait 1-2 hours and try again.';
+      document.getElementById('wx-city').textContent='OpenWeather keys take time to activate';
+      return;
+    }
+    if(d.cod!==200){document.getElementById('wx-desc').textContent='City not found.';return}
+    const temp=Math.round(d.main.temp),desc=d.weather[0].description,id=d.weather[0].id;
+    document.getElementById('wx-temp').textContent=temp+'°C';
+    document.getElementById('wx-desc').textContent=desc.charAt(0).toUpperCase()+desc.slice(1);
+    document.getElementById('wx-city').textContent=d.name+', '+d.sys.country;
+    const unsafe=id>=200&&id<600;
+    document.getElementById('wx-warn').style.display=unsafe?'block':'none';
+    if(unsafe){document.getElementById('hol-reason').value='Unsafe weather: '+desc;document.getElementById('hol-date').value=new Date().toISOString().split('T')[0]}
+  }catch(e){document.getElementById('wx-desc').textContent='Failed to fetch. Check internet connection.'}
+}
+async function declareHoliday(){
+  const date=document.getElementById('hol-date').value,reason=document.getElementById('hol-reason').value.trim();
+  if(!date||!reason)return showMsg('hol-msg','Fill date and reason.','er');
+  const{error}=await db.from('holidays').insert({date,reason});
+  if(error)return showMsg('hol-msg','Error: '+error.message,'er');
+  const{data:stus}=await db.from('students').select('mentor_email').neq('mentor_email',null);
+  const mentors=[...new Set(stus?.map(s=>s.mentor_email).filter(Boolean))];
+  for(const m of mentors)await db.from('notifications').insert({recipient:m,type:'Holiday Notice',message:`Holiday declared on ${date}. Reason: ${reason}`});
+  showMsg('hol-msg',`Declared! ${mentors.length} mentor(s) notified.`);loadHols();
+}
+async function loadHols(){
+  const{data}=await db.from('holidays').select('*').order('date',{ascending:false});
+  document.getElementById('hol-table').innerHTML=data?.length?data.map(h=>`<tr><td>${h.date}</td><td>${h.reason}</td><td>${td(h.created_at)}</td></tr>`).join(''):'<tr><td colspan="3" class="empty">No holidays declared</td></tr>';
+}
+
+async function genSeating(){
+  const name=document.getElementById('ex-name').value.trim(),date=document.getElementById('ex-date').value;
+  const rooms=parseInt(document.getElementById('ex-rooms').value),seats=parseInt(document.getElementById('ex-seats').value);
+  if(!name||!date)return showMsg('ex-msg','Fill exam name and date.','er');
+  const{data:stus}=await db.from('students').select('id,name,roll_number').order('roll_number');
+  if(!stus?.length)return showMsg('ex-msg','No students found.','er');
+  const recs=stus.map((s,i)=>({student_id:s.id,exam_name:name,exam_date:date,room_number:'R'+(Math.floor(i/seats)%rooms+1),seat_number:(i%seats)+1}));
+  const{error}=await db.from('exam_seating').insert(recs);
+  if(error)return showMsg('ex-msg','Error: '+error.message,'er');
+  showMsg('ex-msg',`Generated for ${stus.length} students across ${rooms} rooms.`);loadSeating();
+}
+async function loadSeating(){
+  const{data}=await db.from('exam_seating').select('*,students(name,roll_number)').order('created_at',{ascending:false}).limit(50);
+  document.getElementById('ex-table').innerHTML=data?.length?data.map(r=>`<tr><td>${r.students?.name||'—'}</td><td style="font-family:var(--mono);font-size:11px">${r.students?.roll_number||'—'}</td><td>${r.exam_name}</td><td><span class="tag tag-info">${r.room_number}</span></td><td>${r.seat_number}</td><td>${r.exam_date}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No seating generated</td></tr>';
+}
+
+async function loadRStudents(){const{data}=await db.from('students').select('id,name,roll_number').order('roll_number');document.getElementById('r-stu').innerHTML='<option value="">— Select —</option>'+(data||[]).map(s=>`<option value="${s.id}">${s.roll_number} — ${s.name}</option>`).join('')}
+async function addResult(){
+  const sid=document.getElementById('r-stu').value,exam=document.getElementById('r-exam').value.trim(),sub=document.getElementById('r-sub').value.trim();
+  const marks=parseInt(document.getElementById('r-marks').value),total=parseInt(document.getElementById('r-total').value);
+  if(!sid||!exam||!sub||isNaN(marks)||isNaN(total))return showMsg('r-msg','Fill all fields.','er');
+  const{error}=await db.from('results').insert({student_id:sid,exam_name:exam,subject:sub,marks_obtained:marks,total_marks:total});
+  if(error)return showMsg('r-msg','Error: '+error.message,'er');
+  showMsg('r-msg','Result saved.');['r-exam','r-sub','r-marks'].forEach(id=>document.getElementById(id).value='');loadResults();
+}
+async function loadResults(){
+  const{data}=await db.from('results').select('*,students(name)').order('created_at',{ascending:false}).limit(40);
+  document.getElementById('r-table').innerHTML=data?.length?data.map(r=>{const pct=Math.round((r.marks_obtained/r.total_marks)*100);return`<tr><td>${r.students?.name||'—'}</td><td>${r.exam_name}</td><td>${r.subject}</td><td>${r.marks_obtained}</td><td>${r.total_marks}</td><td><span class="tag tag-${pct>=40?'pass':'fail'}">${pct>=40?'Pass':'Fail'} ${pct}%</span></td></tr>`}).join(''):'<tr><td colspan="6" class="empty">No results</td></tr>';
+}
+
+async function sendNotif(){
+  const to=document.getElementById('n-to').value.trim(),type=document.getElementById('n-type').value,msg=document.getElementById('n-msg').value.trim();
+  if(!to||!msg)return showMsg('n-res','Fill recipient and message.','er');
+  const{error}=await db.from('notifications').insert({recipient:to,type,message:msg});
+  if(error)return showMsg('n-res','Error: '+error.message,'er');
+  showMsg('n-res','Notification logged.');document.getElementById('n-msg').value='';loadNotifs();
+}
+async function loadNotifs(){
+  const{data}=await db.from('notifications').select('*').order('created_at',{ascending:false}).limit(30);
+  document.getElementById('n-table').innerHTML=data?.length?data.map(n=>`<tr><td style="font-family:var(--mono);font-size:11px">${n.recipient}</td><td><span class="tag tag-info">${n.type}</span></td><td>${n.message.substring(0,60)}${n.message.length>60?'…':''}</td><td>${td(n.created_at)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">No notifications</td></tr>';
+}
+
+async function addTeacher(){
+  const name=document.getElementById('t-name').value.trim();
+  const email=document.getElementById('t-email').value.trim();
+  const subject=document.getElementById('t-subject').value.trim();
+  const dept=document.getElementById('t-dept').value;
+  const sem=document.getElementById('t-sem').value;
+  if(!name||!email||!subject||!dept||!sem)return showMsg('t-msg','Fill all fields.','er');
+  const{error}=await db.from('teachers').insert({name,email,subject,department:dept,semester:sem});
+  if(error)return showMsg('t-msg','Error: '+error.message,'er');
+  showMsg('t-msg','Teacher added!');
+  ['t-name','t-email','t-subject'].forEach(id=>document.getElementById(id).value='');
+  loadTeachers();
+}
+async function loadTeachers(){
+  const{data}=await db.from('teachers').select('*').order('created_at',{ascending:false});
+  document.getElementById('t-table').innerHTML=data?.length?data.map(t=>
+    `<tr><td>${t.name}</td><td style="font-family:var(--mono);font-size:11px">${t.email}</td><td>${t.subject}</td><td>${t.department}</td><td>${t.semester}</td>
+    <td><button class="btn btn-red btn-sm" onclick="delTeacher('${t.id}')">Del</button></td></tr>`
+  ).join(''):'<tr><td colspan="6" class="empty">No teachers added</td></tr>';
+}
+async function delTeacher(id){
+  if(!confirm('Delete this teacher?'))return;
+  const{error}=await db.from('teachers').delete().eq('id',id);
+  if(error)return toast('Delete failed',false);
+  toast('Teacher deleted');loadTeachers();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{loadDash();setToday();document.getElementById('topbar-time').textContent=new Date().toLocaleTimeString('en-IN')});
+</script>
+</body>
+</html>
